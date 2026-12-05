@@ -16,6 +16,12 @@ Live: https://pippono9g-cloud.github.io/longterm-markets-chart/
 - Use time-frame buttons, + / −, or mouse wheel to zoom. Drag to pan; Reset view restores full history.
 - Both % and dollar values rebase at the beginning of the visible period; the summary displays that baseline.
 
+## Series picker and calendar years
+
+- Tick boxes above the chart choose which of the four series are drawn (all ticked by default; at least one stays) and whether Calendar year is shown. The choice is not remembered after a reload.
+- Calendar year returns sit under the chart, one bar chart per ticked series, all on one Y scale. A year runs December to December of the same series as the main chart; the current year runs to the latest month (lighter bar). Stocks and gold therefore compare monthly averages, not year-end closes.
+- They follow the visible period. Clicking a year shows that year in the main chart and keeps the calendar's years; clicking it again goes back, and any other zoom or time-frame change drops the selection.
+
 ## Data and interpretation
 
 The single self-contained `index.html` embeds `events.json` and `series.json`.
