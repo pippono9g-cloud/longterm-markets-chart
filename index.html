@@ -149,7 +149,11 @@
   button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--scb);outline-offset:2px}
   @media(max-width:700px){.wrap{padding:14px}h1{font-size:22px}.card{padding:12px}.event-layout{grid-template-columns:1fr}.event-list{max-height:440px}.tf-btn{min-height:44px}.tf-btn.grp{min-height:44px}.ax,.ax-strong,.series-end{font-size:17px}}
   .cal{margin:6px 0 22px;position:relative}
-  .cal h2{margin:0 0 2px;font-size:15px;color:var(--scb-d)}
+  .cal-title{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin:0 0 2px}
+  .cal-title h2{margin:0;font-size:15px;color:var(--scb-d)}
+  .cal-hide{font:700 12px/1 Arial,Helvetica,sans-serif;color:var(--scb-d);background:#fff;border:1px solid var(--hair);border-radius:8px;padding:7px 11px;cursor:pointer}
+  .cal-hide:hover{border-color:var(--scb);background:var(--scb-l)}
+  .cal.shut>:not(.cal-title){display:none}
   .cal-note{margin:0 0 8px;font-size:12px;color:var(--ink-mute)}
   .cal-panel{border-top:1px solid var(--grid);padding-top:8px;margin-top:6px}
   .cal-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;font-size:12px;color:var(--ink-mute)}
@@ -208,7 +212,7 @@
     </figure>
 
     <section class="cal" aria-label="Calendar year returns">
-      <h2>Calendar year returns</h2>
+      <div class="cal-title"><h2>Calendar year returns</h2><button type="button" class="cal-hide" id="cal-hide" aria-expanded="true">Hide Calendar bar</button></div>
       <p class="cal-note" id="cal-note"></p>
       <div id="cal-panels"></div>
       <div class="cal-tip" id="cal-tip" hidden></div>
@@ -597,7 +601,7 @@
     if(!rows.length)rows=CAL.slice(-1);
     var W=Math.max(300,Math.round(host.clientWidth||1200));
     var key=rows[0].y+"-"+rows[rows.length-1].y+"-"+W+"-"+state.show.join("")+"-"+(pick?pick.y:"");if(key===calKey)return;calKey=key;calShown=rows;
-    var n=rows.length,L=48,R=8,slot=(W-L-R)/n,bw=Math.max(1.5,Math.min(34,slot-2));
+    var n=rows.length,L=Math.max(40,W*mL/1760),R=Math.max(8,W*mR/1760),slot=(W-L-R)/n,bw=Math.max(1.5,Math.min(34,slot-2));
     var labelAll=slot>=40,full=rows.filter(function(c){return !c.partial;});
     var tail=rows[n-1].partial?rows[n-1]:null;
     document.getElementById("cal-note").textContent=rows[0].y+"–"+rows[n-1].y+", following the period shown above. December to December"+(tail?"; "+tail.y+" is January to "+tail.month+" (lighter bar)":"")+". Stocks and gold use monthly averages, so they differ from year-end close returns; stocks exclude dividends. All charts share one scale, so bar heights compare across assets. "+(pick?"The chart above shows "+pick.y+"; click that year again to go back.":"Click a year to show it in the chart above.");
@@ -610,7 +614,7 @@
       var vals=rows.map(function(c){return c.r[k];});
       var st=calStep(hi-lo),top=14,H=150,bot=18,Ht=top+H+bot+(lo<0?10:0);
       var pad=(hi-lo)*0.02,Y=function(v){return top+(hi+pad-v)/(hi-lo+2*pad)*H;};
-      var o=['<svg viewBox="0 0 '+W+' '+Ht+'" height="'+Ht+'" data-cal="'+k+'" role="img" aria-label="'+escapeText(s[0])+' calendar year returns">'];
+      var o=['<svg viewBox="0 0 '+W+' '+Ht+'" height="'+Ht+'" data-cal="'+k+'" data-l="'+L+'" data-r="'+R+'" role="img" aria-label="'+escapeText(s[0])+' calendar year returns">'];
       for(var v=Math.ceil(lo/st)*st;v<=hi+1e-9;v+=st){o.push('<line x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(v)+'" y2="'+Y(v)+'" stroke="'+(Math.abs(v)<1e-9?"var(--hair)":"var(--grid)")+'"/><text x="'+(L-6)+'" y="'+(Y(v)+3.5)+'" text-anchor="end" font-size="10.5" fill="#666">'+calPct(v,0)+'</text>');}
       var iMax=vals.indexOf(Math.max.apply(null,vals)),iMin=vals.indexOf(Math.min.apply(null,vals));
       var iSel=pick?rows.map(function(c){return c.y;}).indexOf(pick.y):-1;
@@ -651,7 +655,7 @@
     function hide(){tip.hidden=true;[].forEach.call(host.querySelectorAll(".cal-hl"),function(h){h.setAttribute("visibility","hidden");});}
     function yearAt(e){   // index in calShown of the year under the pointer, or -1
       var svg=e.target.closest&&e.target.closest("svg[data-cal]");if(!svg)return -1;
-      var box=svg.getBoundingClientRect(),W=svg.viewBox.baseVal.width,x=(e.clientX-box.left)*W/box.width,i=Math.floor((x-48)/((W-56)/calShown.length));
+      var box=svg.getBoundingClientRect(),W=svg.viewBox.baseVal.width,x=(e.clientX-box.left)*W/box.width,L=+svg.getAttribute("data-l"),R=+svg.getAttribute("data-r"),i=Math.floor((x-L)/((W-L-R)/calShown.length));
       return i<0||i>=calShown.length?-1:i;
     }
     function pickYear(e){
@@ -670,9 +674,9 @@
     host.addEventListener("click",pickYear);
     function show(e){
       var i=yearAt(e);if(i<0){hide();return;}
-      var W=e.target.closest("svg[data-cal]").viewBox.baseVal.width,slot=(W-56)/calShown.length;
+      var sv=e.target.closest("svg[data-cal]"),W=sv.viewBox.baseVal.width,L=+sv.getAttribute("data-l"),slot=(W-L-+sv.getAttribute("data-r"))/calShown.length;
       var c=calShown[i];
-      [].forEach.call(host.querySelectorAll(".cal-hl"),function(h){h.setAttribute("x",48+i*slot);h.setAttribute("visibility","visible");});
+      [].forEach.call(host.querySelectorAll(".cal-hl"),function(h){h.setAttribute("x",L+i*slot);h.setAttribute("visibility","visible");});
       tip.innerHTML='<b>'+c.y+(c.partial?' (to '+c.month+')':'')+'</b>'+calShownAssets().map(function(k){var s=CAL_ASSETS[k];return '<div><span><i style="background:'+s[1]+'"></i>'+escapeText(s[0].split(" — ")[0])+'</span><span>'+calPct(c.r[k])+'</span></div>';}).join("");
       tip.hidden=false;
       var sec=tip.parentNode.getBoundingClientRect(),left=e.clientX-sec.left+14;
@@ -694,13 +698,18 @@
       var on=state.show.filter(Boolean).length;
       [].forEach.call(box.querySelectorAll("input[data-series]"),function(c){var k=+c.getAttribute("data-series");c.disabled=on===1&&state.show[k];c.title=c.disabled?"At least one asset stays on the chart":"";c.parentNode.classList.toggle("off",!state.show[k]);});
       box.querySelector("[data-cal-toggle]").parentNode.classList.toggle("off",!state.cal);
-      var cal=document.querySelector(".cal");if(cal)cal.hidden=!state.cal;
+      var cal=document.querySelector(".cal"),btn=document.getElementById("cal-hide"),tick=box.querySelector("[data-cal-toggle]");
+      tick.checked=state.cal;
+      if(cal)cal.classList.toggle("shut",!state.cal);
+      if(btn){btn.textContent=state.cal?"Hide Calendar bar":"Show Calendar bar";btn.setAttribute("aria-expanded",String(state.cal));}
     }
     box.addEventListener("change",function(e){
       var c=e.target;
       if(c.hasAttribute("data-cal-toggle"))state.cal=c.checked;else state.show[+c.getAttribute("data-series")]=c.checked;
       sync();calKey="";render();
     });
+    var hideBtn=document.getElementById("cal-hide");
+    if(hideBtn)hideBtn.addEventListener("click",function(){state.cal=!state.cal;document.getElementById("cal-tip").hidden=true;sync();calKey="";render();});
   })();
 
   var listKey=null;

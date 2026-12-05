@@ -21,6 +21,8 @@ Live: https://pippono9g-cloud.github.io/longterm-markets-chart/
 - Tick boxes above the chart choose which of the four series are drawn (all ticked by default; at least one stays) and whether Calendar year is shown. The choice is not remembered after a reload.
 - Calendar year returns sit under the chart, one bar chart per ticked series, all on one Y scale. A year runs December to December of the same series as the main chart; the current year runs to the latest month (lighter bar). Stocks and gold therefore compare monthly averages, not year-end closes.
 - They follow the visible period. Clicking a year shows that year in the main chart and keeps the calendar's years; clicking it again goes back, and any other zoom or time-frame change drops the selection.
+- The Hide / Show Calendar bar button beside the heading and the Calendar year tick box are one setting; hidden keeps the heading and the button.
+- The bars' plot area uses the main chart's left and right margins, so the two time axes line up (narrow screens keep at least 40px for the Y labels).
 
 ## Data and interpretation
 
