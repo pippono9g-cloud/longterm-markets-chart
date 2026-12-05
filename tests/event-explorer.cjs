@@ -20,15 +20,20 @@ const click=b=>b.dispatchEvent(new window.Event('click'));
 const btn=t=>[...document.querySelectorAll('button')].find(b=>b.textContent===t);
 const search=document.querySelector('input[type=search]');
 function query(q){search.value=q;search.dispatchEvent(new window.Event('input'));}
+// Events is a checkbox drop-down: Clear only unticks, Apply puts the ticks into effect, Select all applies at once.
+const eventBox=label=>{const row=[...document.querySelectorAll('.ms-item')].find(r=>r.querySelector('.ms-t').textContent===label);assert(row,'no event category '+label);return row.querySelector('input');};
+function clearEvents(){click(btn('Clear'));click(btn('Apply'));}
+function showOnly(label){click(btn('Clear'));eventBox(label).checked=true;click(btn('Apply'));}
 assert.equal(document.querySelectorAll('.event-item').length,visibleTotal);
-click(btn('Clear'));assert.equal(document.querySelectorAll('.event-item').length,0);
-click(btn('Banking & credit'));
+click(btn('Clear'));assert.equal(document.querySelectorAll('.event-item').length,visibleTotal);   // nothing changes before Apply
+click(btn('Apply'));assert.equal(document.querySelectorAll('.event-item').length,0);
+showOnly('Banking & credit');
 assert(document.getElementById('event-list').textContent.includes('LTCM'));
 assert(document.getElementById('event-list').textContent.includes('Fitch'));
 assert(btn('Select all'));
 click(btn('Select all'));
 assert.equal(document.querySelectorAll('.event-item').length,visibleTotal);
-click(btn('Clear'));assert.equal(document.querySelectorAll('.event-item').length,0);
+clearEvents();assert.equal(document.querySelectorAll('.event-item').length,0);
 query('Lehman');assert.equal(document.querySelectorAll('.event-item').length,1);
 click(document.querySelector('.event-item'));
 assert(document.getElementById('event-detail').textContent.includes('Lehman'));
@@ -76,7 +81,7 @@ click(btn('Reset zoom'));query('กำแพงเบอร์ลิน');assert
 console.log('PASS: plain mouse-wheel zoom, live visible-period count, persistent selection ring, Thai detail/source rendering, touch-pinch live/committed range, 192 unique summaries and Thai search.');
 
 // A query outside the current window automatically pans to the matching event.
-click(btn('Clear'));click(btn('5Y'));query('Lehman');assert.equal(document.querySelectorAll('.event-item').length,1);click(document.querySelector('.event-item'));settle();const searchedRange=currentRange();assert(searchedRange[0]<2008.8&&searchedRange[1]>2008.6);
+clearEvents();click(btn('5Y'));query('Lehman');assert.equal(document.querySelectorAll('.event-item').length,1);click(document.querySelector('.event-item'));settle();const searchedRange=currentRange();assert(searchedRange[0]<2008.8&&searchedRange[1]>2008.6);
 console.log('PASS: list IDs match the visible range during wheel/pinch, and global search pans to an event outside the current period.');
 
 // New monthly data may mature some horizons; later horizons must remain blank.
