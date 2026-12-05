@@ -1,6 +1,6 @@
 # Stocks, Bonds & Cash Over the Long Run
 
-Interactive historical chart with monthly data through October 2026.
+Interactive historical chart with monthly data through November 2026.
 
 Live: https://pippono9g-cloud.github.io/longterm-markets-chart/
 
@@ -67,3 +67,11 @@ These checks do not replace visual browser or real-device testing.
 - AGG adjusted closes: **93.87** on September 30 and **96.02** on October 30 (last trading day). Factor `96.02 / 93.87 = 1.022904` after rounding to six decimals. Both endpoints verified against [Stock Analysis](https://stockanalysis.com/etf/agg/history/) and [FinancialContent](https://www.financialcontent.com/quote/NY:AGG/historical), accessed November 9. These are dividend-adjusted prices; no distribution is added again. Published prices have cent precision.
 - Gold monthly average: **$4,105/troy oz**, [World Bank November 2026 Pink Sheet, page 2](https://thedocs.worldbank.org/en/doc/74e8be41ceb20fa0da750cda2f6b9e4e-0050012026/related/CMO-Pink-Sheet-November-2026.pdf). This primary-source fallback is explicitly disclosed because the World Gold Council workbook returned HTTP 403. Historical rows are unchanged.
 - No incomplete November data or new events added. The former sibling `/Users/pippono/dev/longterm-stock-bond-cash` is absent on this machine, so synchronization was limited to this canonical deployment repository.
+
+## November 2026 refresh (verified 5 December 2026)
+
+- S&P 500 monthly average: **7,390.20**, the mean of the 20 November daily closes in FRED [SP500](https://fred.stlouisfed.org/series/SP500) (the same calculation reproduces the September and October rows).
+- TB3MS: **4.12%**, [FRED](https://fred.stlouisfed.org/series/TB3MS); GS10: **4.97%**, [FRED](https://fred.stlouisfed.org/series/GS10).
+- AGG: closes **96.36** on October 30 and **96.20** on November 30, with the **$0.34238** distribution (ex-date November 2). Factor `(96.20 + 0.34238) / 96.36 = 1.001893` after rounding to six decimals. Closes verified against [Stock Analysis](https://stockanalysis.com/etf/agg/history/) and [FinancialContent](https://www.financialcontent.com/quote/NY:AGG/historical); distribution from [Stock Analysis](https://stockanalysis.com/etf/agg/dividend/) only. The two sites' dividend-adjusted closes use different adjustment dates; their monthly factors (1.001875 to 1.001881) agree with this one within 0.002 percentage points.
+- Gold monthly average: **$3,821/troy oz**, [World Bank monthly prices, December 2026 release](https://thedocs.worldbank.org/en/doc/74e8be41ceb20fa0da750cda2f6b9e4e-0050012026/related/CMO-Historical-Data-Monthly.xlsx) (the same file gives 4,105 for October and 4,319 for September, matching the existing rows). The World Gold Council workbook was not retried this month.
+- No incomplete December data or new events added.
