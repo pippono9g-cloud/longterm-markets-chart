@@ -181,6 +181,14 @@
   .series-pick .sep{border-left:1px solid var(--hair);padding-left:22px}
   @media(max-width:700px){.series-pick{gap:0 18px}.series-pick .sep{border-left:0;padding-left:0}}
   .cal svg{cursor:pointer}
+  /* desktop: compact header so the line chart fits one screen */
+  @media(min-width:1000px){
+    .wrap{padding-top:8px}h1{font-size:20px;margin:0}
+    .title-bar{margin-bottom:6px}.title-bar .page-intro,#view-summary+.help{display:none}
+    .card{padding-top:10px}.par-head{margin:4px 0 14px}
+    .series-pick{gap:2px 14px;font-size:12px}.series-pick .sep{padding-left:14px}
+    .data-status{margin:6px 0 0}#view-summary{margin:2px 0 0}figure{margin-top:6px}
+  }
 </style>
 </head>
 <body>
@@ -746,7 +754,17 @@
     return t;
   }
 
+  // desktop: make the SVG only as tall as the screen space below its top edge
+  function fitChart(){
+    var h=780, r=svg.getBoundingClientRect();
+    if(window.innerWidth>=1000&&r.width){
+      var room=window.innerHeight-(r.top+window.pageYOffset)-10;
+      h=Math.round(Math.max(360,Math.min(W*room/r.width,780)));
+    }
+    if(h!==H){H=h;pB=H-mB;svg.setAttribute("viewBox","0 0 "+W+" "+H);}
+  }
   function render(fast){
+    if(!fast)fitChart();
     // fast = lightweight pass during an active gesture: redraw the lines + axes only,
     // skip the (expensive) event annotation layer. A full render follows when motion stops.
     // clamp the domain
@@ -1179,6 +1197,8 @@
 
   var rt; window.addEventListener("resize",function(){clearTimeout(rt);rt=setTimeout(render,150);});
   syncFrButtons(); render(); updateExplorer();
+  requestAnimationFrame(function(){render();});   // status lines above the chart are filled by now
+  document.getElementById("par-toggle").addEventListener("click",function(){setTimeout(render,0);});
 
   /* ============ FOOTNOTE ==================================== */
   document.getElementById("foot").innerHTML=
