@@ -172,14 +172,19 @@
   .cal th,.cal td{padding:3px 14px;border-bottom:1px solid var(--grid);text-align:right}
   .cal th{position:sticky;top:0;background:#fff}
   .cal th:first-child,.cal td:first-child{text-align:left}
-  .series-pick{display:flex;flex-wrap:wrap;gap:6px 22px;margin:0 0 4px;padding:0 4px;font-size:12.5px;font-weight:700}
+  .series-select{position:relative;display:inline-block;margin:0 0 8px;max-width:100%}
+  .series-select>summary{list-style:none;display:inline-flex;align-items:center;gap:16px;min-height:32px;box-sizing:border-box;padding:6px 12px;border:1.5px solid #B8C2CF;border-radius:8px;background:#fff;color:var(--ink);font-size:12.5px;font-weight:700;cursor:pointer}
+  .series-select>summary::-webkit-details-marker{display:none}
+  .series-select>summary::after{content:"▾";font-size:11px;color:var(--ink-mute)}
+  .series-select[open]>summary::after{content:"▴"}
+  .series-pick{position:absolute;top:calc(100% + 4px);left:0;z-index:40;display:flex;flex-direction:column;gap:4px;min-width:320px;max-width:min(90vw,400px);max-height:65vh;overflow:auto;margin:0;padding:8px 10px;border:1px solid var(--hair);border-radius:8px;background:#fff;box-shadow:0 6px 22px rgba(13,30,60,.12);font-size:12.5px;font-weight:700}
   .series-pick label{display:inline-flex;align-items:center;gap:7px;cursor:pointer;min-height:28px}
   .series-pick input{width:15px;height:15px;margin:0;accent-color:var(--c);cursor:pointer}
   .series-pick input:disabled{cursor:default}
   .series-pick i{display:inline-block;width:20px;height:3px;border-radius:2px;background:var(--c)}
   .series-pick label.off{color:var(--ink-mute);font-weight:400}.series-pick label.off i{opacity:.3}
-  .series-pick .sep{border-left:1px solid var(--hair);padding-left:22px}
-  @media(max-width:700px){.series-pick{gap:0 18px}.series-pick .sep{border-left:0;padding-left:0}}
+  .series-pick .sep{border-top:1px solid var(--hair);margin-top:4px;padding-top:5px}
+  @media(max-width:700px){.series-pick{min-width:0;width:min(80vw,320px)}}
   .cal svg{cursor:pointer}
   /* desktop: compact header so the line chart fits one screen */
   @media(min-width:1000px){
@@ -212,7 +217,7 @@
     <p id="view-summary" class="view-summary"></p>
     <p class="help">Choose event categories from the Events menu, or search events across the full history. Selecting a search result moves the chart to that event. Drag to pan · Scroll or pinch to zoom. Returns restart at the visible period’s beginning.</p>
     <figure>
-      <div class="series-pick" id="series-pick" role="group" aria-label="Choose what to show"></div>
+      <details class="series-select" id="series-select"><summary id="series-summary">Series · 4 selected</summary><div class="series-pick" id="series-pick" role="group" aria-label="Choose what to show"></div></details>
       <div class="chart-scroll">
         <svg id="chart" viewBox="0 0 1760 780" role="img"
              aria-label="Interactive logarithmic chart of $10,000 invested in U.S. stocks, bonds and cash since 1957, with adjustable time frame and event annotations that reveal more detail when zoomed in."></svg>
@@ -677,7 +682,7 @@
         state.dom=dom.slice();
       }
       hide();syncFrButtons();render();
-      var chart=document.getElementById("series-pick"),fig=chart.parentNode.getBoundingClientRect();
+      var chart=document.getElementById("series-select"),fig=chart.getBoundingClientRect();
       if(state.calPick&&(fig.bottom<220||fig.top>window.innerHeight-120))chart.scrollIntoView({behavior:"smooth",block:"start"});
     }
     host.addEventListener("click",pickYear);
@@ -705,6 +710,7 @@
       +'<label class="sep" style="--c:var(--scb)"><input type="checkbox" checked data-cal-toggle>Calendar year</label>';
     function sync(){
       var on=state.show.filter(Boolean).length;
+      document.getElementById("series-summary").textContent="Series · "+on+" selected";
       [].forEach.call(box.querySelectorAll("input[data-series]"),function(c){var k=+c.getAttribute("data-series");c.disabled=on===1&&state.show[k];c.title=c.disabled?"At least one asset stays on the chart":"";c.parentNode.classList.toggle("off",!state.show[k]);});
       box.querySelector("[data-cal-toggle]").parentNode.classList.toggle("off",!state.cal);
       var cal=document.querySelector(".cal"),btn=document.getElementById("cal-hide"),tick=box.querySelector("[data-cal-toggle]");
@@ -719,6 +725,7 @@
     });
     var hideBtn=document.getElementById("cal-hide");
     if(hideBtn)hideBtn.addEventListener("click",function(){state.cal=!state.cal;document.getElementById("cal-tip").hidden=true;sync();calKey="";render();});
+    document.addEventListener("click",function(e){var menu=document.getElementById("series-select");if(menu.open&&!menu.contains(e.target))menu.open=false;});
   })();
 
   var listKey=null;
