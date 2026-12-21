@@ -702,6 +702,7 @@
     if(window.addEventListener)window.addEventListener("resize",drawCalendar);
   })();
 
+  var syncSeriesControls=function(){};
   (function(){
     var box=document.getElementById("series-pick");if(!box)return;
     var NAMES=["U.S. stocks — S&P 500 monthly average price","U.S. bonds — iShares Core U.S. Aggregate Bond ETF (AGG)","Cash — 3-month Treasury bills","Gold — XAU/USD monthly average"];
@@ -711,13 +712,14 @@
     function sync(){
       var on=state.show.filter(Boolean).length;
       document.getElementById("series-summary").textContent="Series · "+on+" selected";
-      [].forEach.call(box.querySelectorAll("input[data-series]"),function(c){var k=+c.getAttribute("data-series");c.disabled=on===1&&state.show[k];c.title=c.disabled?"At least one asset stays on the chart":"";c.parentNode.classList.toggle("off",!state.show[k]);});
+      [].forEach.call(box.querySelectorAll("input[data-series]"),function(c){var k=+c.getAttribute("data-series");c.checked=state.show[k];c.disabled=on===1&&state.show[k];c.title=c.disabled?"At least one asset stays on the chart":"";c.parentNode.classList.toggle("off",!state.show[k]);});
       box.querySelector("[data-cal-toggle]").parentNode.classList.toggle("off",!state.cal);
       var cal=document.querySelector(".cal"),btn=document.getElementById("cal-hide"),tick=box.querySelector("[data-cal-toggle]");
       tick.checked=state.cal;
       if(cal)cal.classList.toggle("shut",!state.cal);
       if(btn){btn.textContent=state.cal?"Hide Calendar bar":"Show Calendar bar";btn.setAttribute("aria-expanded",String(state.cal));}
     }
+    syncSeriesControls=sync;
     box.addEventListener("change",function(e){
       var c=e.target;
       if(c.hasAttribute("data-cal-toggle"))state.cal=c.checked;else state.show[+c.getAttribute("data-series")]=c.checked;
@@ -1208,6 +1210,34 @@
     scheduleRender(true);
   },{passive:false});
 
+  // State sharing with the member Hub (a separate origin).
+  function sharedView(){
+    var pick=state.calPick;
+    return {domain:state.dom.slice(),pct:state.pct,series:state.show.slice(),calendar:state.cal,groups:GROUPS.filter(function(g){return state.gset[g.id];}).map(function(g){return g.id;}),search:search.value,level:level.value,event:selectedEvent?selectedEvent[6].id:null,
+      calendarPick:pick?{year:pick.y,previous:pick.prev.slice(),years:pick.rows.map(function(c){return c.y;})}:null};
+  }
+  function restoreSharedView(s){
+    function domain(d){return Array.isArray(d)&&d.length===2&&d.every(Number.isFinite)&&d[0]<d[1]&&d[0]>=START&&d[1]<=END+1;}
+    if(!s||!domain(s.domain)||typeof s.pct!=="boolean"||!Array.isArray(s.series)||s.series.length!==4||!s.series.every(function(v){return typeof v==="boolean";})||!s.series.some(Boolean)||typeof s.calendar!=="boolean"||!Array.isArray(s.groups)||typeof s.search!=="string"||!["all","major"].includes(s.level))return false;
+    state.dom=s.domain.slice();state.pct=s.pct;state.show=s.series.slice();state.cal=s.calendar;state.calPick=null;
+    GROUPS.forEach(function(g,i){state.gset[g.id]=s.groups.includes(g.id);grpChecks[i].checked=state.gset[g.id];});
+    search.value=s.search.slice(0,500);level.value=s.level;
+    var pick=s.calendarPick;
+    if(pick&&domain(pick.previous)&&Array.isArray(pick.years)){
+      var year=CAL.find(function(c){return c.y===pick.year;}),rows=CAL.filter(function(c){return pick.years.includes(c.y);});
+      if(year&&rows.length)state.calPick={y:year.y,dom:state.dom.slice(),rows:rows,prev:pick.previous.slice()};
+    }
+    paintUnit();syncGrpBtns();syncSeriesControls();calKey="";syncFrButtons();render();updateExplorer();
+    var e=events.find(function(e){return e[6].id===s.event;});
+    if(e){var saved=state.dom.slice(),savedPick=state.calPick;showEvent(e);state.dom=saved;state.calPick=savedPick;syncFrButtons();render();}
+    return true;
+  }
+  window.addEventListener("message",function(event){
+    if(event.source!==window.parent||!["https://iihfund.com","https://www.iihfund.com","https://iih-hub.pippono9g.workers.dev"].includes(event.origin))return;
+    var d=event.data;if(!d||typeof d.token!=="string")return;
+    if(d.type==="iih-more-get")event.source.postMessage({type:"iih-more-reply",token:d.token,state:sharedView()},event.origin);
+    else if(d.type==="iih-more-apply")event.source.postMessage({type:"iih-more-reply",token:d.token,applied:restoreSharedView(d.state)},event.origin);
+  });
   var rt; window.addEventListener("resize",function(){clearTimeout(rt);rt=setTimeout(render,150);});
   syncFrButtons(); render(); updateExplorer();
   requestAnimationFrame(function(){render();});   // status lines above the chart are filled by now
